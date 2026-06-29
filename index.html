@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meu Pet Virtual 🐾 SENAI</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap');
+  :root {
+    --bg:#1a0a2e; --bg2:#2d1b4e; --pink:#ff6b9d; --yellow:#ffd93d;
+    --mint:#6bcb77; --purple:#a855f7; --white:#f0e6ff;
+    --card:rgba(255,255,255,0.06); --border:rgba(255,255,255,0.12);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--white);min-height:100vh;overflow-x:hidden;}
+  .stars{position:fixed;inset:0;z-index:0;pointer-events:none;}
+  .star{position:absolute;background:white;border-radius:50%;animation:twinkle var(--d,3s) ease-in-out infinite var(--delay,0s);}
+  @keyframes twinkle{0%,100%{opacity:.2;transform:scale(1);}50%{opacity:1;transform:scale(1.4);}}
+  .container{position:relative;z-index:1;max-width:680px;margin:0 auto;padding:20px 16px 60px;}
+
+  /* HEADER */
+  .header{text-align:center;padding:28px 0 16px;}
+  .header h1{font-size:2.2rem;font-weight:900;background:linear-gradient(135deg,var(--pink),var(--yellow),var(--mint));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+  .header p{margin-top:6px;opacity:.6;font-size:.9rem;}
+
+  /* AUTH SCREEN */
+  #screen-auth{display:block;}
+  .auth-box{background:var(--card);border:1px solid var(--border);border-radius:24px;padding:28px 24px;margin-top:8px;}
+  .auth-box h2{font-size:1.2rem;font-weight:800;margin-bottom:18px;text-align:center;}
+  .auth-tabs{display:flex;gap:8px;margin-bottom:20px;}
+  .auth-tab{flex:1;padding:10px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:10px;color:var(--white);font-family:'Nunito',sans-serif;font-size:.9rem;font-weight:700;cursor:pointer;transition:.2s;}
+  .auth-tab.active{background:rgba(168,85,247,.25);border-color:var(--purple);}
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:.8rem;font-weight:700;opacity:.65;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;}
+  .field input{width:100%;background:rgba(255,255,255,.07);border:2px solid var(--border);border-radius:12px;padding:11px 14px;color:var(--white);font-family:'Nunito',sans-serif;font-size:1rem;font-weight:700;outline:none;transition:border-color .2s;}
+  .field input:focus{border-color:var(--purple);}
+  .field input::placeholder{opacity:.35;font-weight:400;}
+  .btn-primary{width:100%;padding:13px;background:linear-gradient(135deg,var(--purple),var(--pink));border:none;border-radius:13px;color:white;font-family:'Nunito',sans-serif;font-size:1rem;font-weight:800;cursor:pointer;transition:.2s;margin-top:4px;}
+  .btn-primary:hover:not(:disabled){transform:scale(1.02);}
+  .btn-primary:disabled{opacity:.35;cursor:not-allowed;}
+  .auth-msg{margin-top:12px;text-align:center;font-size:.85rem;min-height:20px;}
+  .auth-msg.error{color:#ff6b6b;}
+  .auth-msg.ok{color:var(--mint);}
+
+  /* SELECT SCREEN */
+  #screen-select{display:none;}
+  .pick-title{text-align:center;font-size:1rem;font-weight:700;margin-bottom:16px;opacity:.85;}
+  .pet-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:8px;}
+  .pet-card{background:var(--card);border:2px solid var(--border);border-radius:18px;padding:16px 10px;text-align:center;cursor:pointer;transition:.25s;user-select:none;}
+  .pet-card:hover{border-color:var(--pink);background:rgba(255,107,157,.1);transform:translateY(-3px) scale(1.03);}
+  .pet-card.selected{border-color:var(--yellow);background:rgba(255,217,61,.12);transform:translateY(-3px) scale(1.05);}
+  .pet-card .ce{font-size:2.8rem;display:block;margin-bottom:6px;}
+  .pet-card .cn{font-size:.8rem;font-weight:700;opacity:.8;}
+  .name-section{margin-top:20px;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:18px;}
+  .name-section label{display:block;font-weight:700;margin-bottom:10px;font-size:.9rem;}
+  .name-section input{width:100%;background:rgba(255,255,255,.07);border:2px solid var(--border);border-radius:12px;padding:11px 14px;color:var(--white);font-family:'Nunito',sans-serif;font-size:1rem;font-weight:700;outline:none;transition:border-color .2s;}
+  .name-section input:focus{border-color:var(--pink);}
+  .name-section input::placeholder{opacity:.35;font-weight:400;}
+  .btn-adopt{display:block;width:100%;margin-top:14px;padding:13px;background:linear-gradient(135deg,var(--pink),var(--purple));border:none;border-radius:13px;color:white;font-family:'Nunito',sans-serif;font-size:1rem;font-weight:800;cursor:pointer;transition:.2s;}
+  .btn-adopt:hover:not(:disabled){transform:scale(1.02);}
+  .btn-adopt:disabled{opacity:.35;cursor:not-allowed;}
+
+  /* PET SCREEN */
+  #screen-pet{display:none;}
+  .pet-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+  .pet-info h2{font-size:1.4rem;font-weight:900;color:var(--yellow);}
+  .pet-info .species{font-size:.8rem;opacity:.55;margin-top:2px;}
+  .top-btns{display:flex;gap:8px;}
+  .btn-sm{background:rgba(255,255,255,.07);border:1px solid var(--border);border-radius:10px;color:var(--white);font-family:'Nunito',sans-serif;font-size:.78rem;padding:6px 11px;cursor:pointer;opacity:.7;transition:.2s;}
+  .btn-sm:hover{opacity:1;}
+
+  /* Pet display */
+  .pet-display{background:var(--card);border:2px solid var(--border);border-radius:26px;padding:28px 20px;text-align:center;position:relative;overflow:hidden;cursor:pointer;transition:border-color .3s;user-select:none;}
+  .pet-display:hover{border-color:rgba(255,107,157,.45);}
+  .pet-main-emoji{font-size:6.5rem;display:block;line-height:1;animation:idle 3s ease-in-out infinite;}
+  @keyframes idle{0%,100%{transform:translateY(0) scale(1);}50%{transform:translateY(-7px) scale(1.04);}}
+  .pet-display.clicked .pet-main-emoji{animation:bonce .4s ease;}
+  @keyframes bonce{0%{transform:scale(1);}30%{transform:scale(1.35) rotate(-5deg);}60%{transform:scale(.9) rotate(3deg);}100%{transform:scale(1);}}
+  .pet-display.sad{border-color:rgba(100,100,200,.5);background:rgba(30,20,80,.6);}
+  .pet-display.sad .pet-main-emoji{animation:sad-sway 2s ease-in-out infinite;filter:grayscale(40%);}
+  @keyframes sad-sway{0%,100%{transform:translateX(0);}25%{transform:translateX(-4px);}75%{transform:translateX(4px);}}
+  .pet-display.sleeping{border-color:rgba(100,80,200,.4);background:rgba(20,10,50,.7);}
+  .pet-display.sleeping .pet-main-emoji{animation:sleep-float 4s ease-in-out infinite;filter:brightness(.7);}
+  @keyframes sleep-float{0%,100%{transform:translateY(0) rotate(-3deg);}50%{transform:translateY(-5px) rotate(3deg);}}
+  .pet-status-text{margin-top:12px;font-size:.95rem;font-weight:700;min-height:26px;}
+  .s-normal{color:var(--mint);} .s-sad{color:#8888dd;} .s-sleep{color:#a88fcc;} .s-happy{color:var(--yellow);}
+  .zzz-overlay{position:absolute;top:14px;right:18px;font-size:1.5rem;animation:zzz-f 2s ease-in-out infinite;display:none;}
+  .sleeping .zzz-overlay{display:block;}
+  @keyframes zzz-f{0%,100%{transform:translateY(0) rotate(-5deg);opacity:.7;}50%{transform:translateY(-10px) rotate(5deg);opacity:1;}}
+  .abandon-msg{display:none;margin-top:10px;font-size:.95rem;font-style:italic;color:#7777cc;}
+  .sad .abandon-msg{display:block;}
+  .emoji-burst{position:absolute;pointer-events:none;font-size:1.5rem;animation:burst .9s ease-out forwards;z-index:10;}
+  @keyframes burst{0%{transform:translate(-50%,-50%) scale(.5);opacity:1;}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.2);opacity:0;}}
+
+  /* Status cards */
+  .status-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;}
+  .sc{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:13px 15px;}
+  .sc .lbl{font-size:.72rem;opacity:.5;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;}
+  .sc .val{font-size:.95rem;font-weight:800;color:var(--yellow);}
+  .val.ok{color:var(--mint);} .val.bad{color:#ff6b6b;} .val.sl{color:#a88fcc;}
+
+  /* Fome */
+  .hunger-section{margin-top:14px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;}
+  .hunger-lbl{display:flex;justify-content:space-between;font-size:.8rem;font-weight:700;margin-bottom:8px;opacity:.7;}
+  .hbar-bg{background:rgba(255,255,255,.1);border-radius:99px;height:13px;overflow:hidden;}
+  .hbar-fill{height:100%;border-radius:99px;transition:width .6s,background .6s;background:linear-gradient(90deg,var(--mint),var(--yellow));}
+
+  /* Alimentar */
+  .feed-section{margin-top:14px;text-align:center;}
+  .btn-feed{padding:13px 34px;background:linear-gradient(135deg,var(--mint),#45a855);border:none;border-radius:13px;color:#0a2010;font-family:'Nunito',sans-serif;font-size:1rem;font-weight:900;cursor:pointer;transition:.2s;}
+  .btn-feed:hover:not(:disabled){transform:scale(1.05);}
+  .btn-feed:disabled{opacity:.35;cursor:not-allowed;}
+  .btn-feed.just-fed{background:linear-gradient(135deg,var(--yellow),#e5a800);animation:fed-p .5s ease;}
+  @keyframes fed-p{0%{transform:scale(1);}40%{transform:scale(1.12);}100%{transform:scale(1);}}
+  .feed-hint{margin-top:7px;font-size:.78rem;opacity:.5;font-style:italic;}
+
+  /* Countdown */
+  .next-feed{margin-top:12px;background:rgba(255,217,61,.07);border:1px solid rgba(255,217,61,.2);border-radius:13px;padding:11px 16px;text-align:center;font-size:.85rem;}
+  .next-feed .cdown{font-size:1.25rem;font-weight:900;color:var(--yellow);display:block;margin-top:3px;}
+
+  /* User badge */
+  .user-badge{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:8px 14px;margin-bottom:16px;font-size:.82rem;}
+  .user-badge span{flex:1;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .btn-logout{background:none;border:none;color:var(--pink);font-family:'Nunito',sans-serif;font-size:.8rem;font-weight:700;cursor:pointer;padding:0;}
+
+  /* Loading */
+  .loading-overlay{position:fixed;inset:0;background:var(--bg);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;}
+  .loading-overlay.hidden{display:none;}
+  .spinner{width:44px;height:44px;border:4px solid rgba(255,255,255,.1);border-top-color:var(--purple);border-radius:50%;animation:spin .8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .loading-overlay p{opacity:.6;font-size:.9rem;}
+
+  /* Toast */
+  .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(80px);background:rgba(30,15,60,.97);border:1px solid var(--purple);border-radius:13px;padding:11px 22px;font-weight:700;font-size:.9rem;z-index:200;transition:transform .35s ease;text-align:center;max-width:300px;pointer-events:none;}
+  .toast.show{transform:translateX(-50%) translateY(0);}
+
+  @media(max-width:480px){
+    .header h1{font-size:1.7rem;}
+    .pet-grid{gap:8px;}
+    .pet-card .ce{font-size:2.2rem;}
+    .pet-main-emoji{font-size:5rem;}
+    .status-cards{grid-template-columns:1fr 1fr;}
+  }
+</style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+
+<!-- Loading -->
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <p>Carregando seu pet... 🐾</p>
+</div>
+
+<div class="container">
+  <div class="header">
+    <h1>🐾 Pet Virtual SENAI</h1>
+    <p>Cuide do seu pet nas aulas de terça, quarta e quinta! 🌙</p>
+  </div>
+
+  <!-- TELA AUTH -->
+  <div id="screen-auth">
+    <div class="auth-box">
+      <h2>👤 Entrar na sua conta</h2>
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tab-login" onclick="switchTab('login')">Entrar</button>
+        <button class="auth-tab" id="tab-register" onclick="switchTab('register')">Cadastrar</button>
+      </div>
+      <div class="field">
+        <label>E-mail</label>
+        <input type="email" id="auth-email" placeholder="seu@email.com">
+      </div>
+      <div class="field">
+        <label>Senha</label>
+        <input type="password" id="auth-password" placeholder="••••••••">
+      </div>
+      <div class="field" id="field-name" style="display:none">
+        <label>Seu nome</label>
+        <input type="text" id="auth-fullname" placeholder="Ex: João Silva">
+      </div>
+      <button class="btn-primary" id="btn-auth" onclick="doAuth()">Entrar</button>
+      <p class="auth-msg" id="auth-msg"></p>
+    </div>
+  </div>
+
+  <!-- TELA SELEÇÃO -->
+  <div id="screen-select">
+    <div class="user-badge">
+      <span>👤 <span id="badge-email"></span></span>
+      <button class="btn-logout" onclick="doLogout()">Sair</button>
+    </div>
+    <p class="pick-title">✨ Escolha seu companheiro:</p>
+    <div class="pet-grid" id="pet-grid"></div>
+    <div class="name-section" id="name-section" style="display:none">
+      <label>📛 Dê um nome para seu pet:</label>
+      <input type="text" id="pet-name-input" placeholder="Ex: Bolinha, Faísca, Nebulosa..." maxlength="20">
+      <button class="btn-adopt" id="btn-adopt" disabled onclick="doAdopt()">🐾 Adotar este pet!</button>
+    </div>
+  </div>
+
+  <!-- TELA PET -->
+  <div id="screen-pet">
+    <div class="user-badge">
+      <span>👤 <span id="badge-email2"></span></span>
+      <button class="btn-logout" onclick="doLogout()">Sair</button>
+    </div>
+    <div class="pet-header">
+      <div class="pet-info">
+        <h2 id="display-name">-</h2>
+        <div class="species" id="display-species">-</div>
+      </div>
+      <div class="top-btns">
+        <button class="btn-sm" onclick="doChangePet()">Trocar pet</button>
+      </div>
+    </div>
+
+    <div class="pet-display" id="pet-display" onclick="onPetClick(event)">
+      <div class="zzz-overlay">💤 z z z</div>
+      <span class="pet-main-emoji" id="pet-emoji">🐱</span>
+      <div class="pet-status-text s-normal" id="pet-status-text">Esperando você! 😊</div>
+      <p class="abandon-msg">💔 Por que você me abandonou?</p>
+    </div>
+
+    <div class="status-cards">
+      <div class="sc"><div class="lbl">🕐 Horário atual</div><div class="val" id="card-time">--:--</div></div>
+      <div class="sc"><div class="lbl">📅 Dia</div><div class="val" id="card-day">--</div></div>
+      <div class="sc"><div class="lbl">🍖 Última refeição</div><div class="val" id="card-last-fed">Nunca</div></div>
+      <div class="sc"><div class="lbl">💖 Humor</div><div class="val" id="card-mood">--</div></div>
+    </div>
+
+    <div class="hunger-section">
+      <div class="hunger-lbl"><span>🍽️ Fome</span><span id="hunger-pct">0%</span></div>
+      <div class="hbar-bg"><div class="hbar-fill" id="hunger-bar" style="width:0%"></div></div>
+    </div>
+
+    <div class="feed-section">
+      <button class="btn-feed" id="btn-feed" onclick="doFeed()">🍖 Alimentar!</button>
+      <p class="feed-hint" id="feed-hint">Alimente às 19h nos dias de aula 🎓</p>
+    </div>
+
+    <div class="next-feed" id="next-feed-box">
+      <span style="opacity:.6">⏳ Próxima refeição em:</span>
+      <span class="cdown" id="countdown-display">--:--:--</span>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== CONFIG SUPABASE =====
+const SUPA_URL  = 'https://bjaliaoyszkvceehcahu.supabase.co';
+const SUPA_KEY  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJqYWxpYW95c3prdmNlZWhjYWh1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1MDcwOTcsImV4cCI6MjA5ODA4MzA5N30.BdFFUkx1YMVUnZd33TLziFfGfYzf41CS5XW3vSoEDs8';
+const { createClient } = supabase;
+const db = createClient(SUPA_URL, SUPA_KEY);
+
+// ===== PETS =====
+const PETS = [
+  { id:'cat',     emoji:'🐱', name:'Gatinho',     happy:'😸', sad:'🙀', sleep:'😿', click:['😻','💕','✨','🐾'] },
+  { id:'dog',     emoji:'🐶', name:'Cachorrinho',  happy:'🐶', sad:'😿', sleep:'🐕', click:['🐾','💖','🎾','🦴'] },
+  { id:'rabbit',  emoji:'🐰', name:'Coelhinho',   happy:'🐰', sad:'😢', sleep:'🐇', click:['🌸','💗','🥕','⭐'] },
+  { id:'fox',     emoji:'🦊', name:'Raposa',      happy:'🦊', sad:'😞', sleep:'🦊', click:['🍂','💛','✨','🌟'] },
+  { id:'panda',   emoji:'🐼', name:'Panda',       happy:'🐼', sad:'😢', sleep:'🐼', click:['🎋','💚','⭐','🌿'] },
+  { id:'penguin', emoji:'🐧', name:'Pinguim',     happy:'🐧', sad:'😿', sleep:'🐧', click:['❄️','💙','🐟','✨'] },
+  { id:'dragon',  emoji:'🐲', name:'Dragão',      happy:'🐲', sad:'😢', sleep:'🐉', click:['🔥','💜','⚡','✨'] },
+  { id:'unicorn', emoji:'🦄', name:'Unicórnio',   happy:'🦄', sad:'😿', sleep:'🦄', click:['🌈','💖','✨','⭐'] },
+  { id:'dino',    emoji:'🦕', name:'Dinossauro',  happy:'🦕', sad:'😞', sleep:'🦖', click:['🌿','💚','⭐','🍃'] },
+];
+
+// ===== ESTADO =====
+let currentUser = null;
+let petData = null; // { pet_id, pet_name, last_fed }
+let selectedPetId = null;
+let authMode = 'login';
+
+// ===== HELPERS =====
+function $(id){ return document.getElementById(id); }
+function showLoading(){ $('loading').classList.remove('hidden'); }
+function hideLoading(){ $('loading').classList.add('hidden'); }
+function getPetObj(id){ return PETS.find(p => p.id === (id || petData?.pet_id)); }
+
+function showToast(msg, ms=3000){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+function showScreen(name){
+  ['screen-auth','screen-select','screen-pet'].forEach(s => $(s).style.display = 'none');
+  $(name).style.display = 'block';
+}
+
+// ===== STARS =====
+function makeStars(){
+  const c = $('stars');
+  for(let i=0;i<80;i++){
+    const s = document.createElement('div');
+    s.className='star';
+    const sz = Math.random()*2.5+.8;
+    s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${(Math.random()*3+2).toFixed(1)}s;--delay:-${(Math.random()*4).toFixed(1)}s;`;
+    c.appendChild(s);
+  }
+}
+
+// ===== TEMPO =====
+const CLASS_DAYS = [2,3,4];
+function getNow(){ return new Date(); }
+function isClassDay(d){ return CLASS_DAYS.includes(d.getDay()); }
+
+function isFeedWindow(d){
+  if(!isClassDay(d)) return false;
+  const mins = d.getHours()*60+d.getMinutes();
+  return mins >= 18*60+50 && mins <= 19*60+30;
+}
+
+function isSleepingMode(d){
+  const day=d.getDay(), mins=d.getHours()*60+d.getMinutes();
+  if(day===4 && mins>=21*60+55) return true;
+  if(day===5||day===6||day===0||day===1) return true;
+  if(day===2 && mins<19*60) return true;
+  return false;
+}
+
+function isClassTime(d){
+  if(!isClassDay(d)||isSleepingMode(d)) return false;
+  const mins=d.getHours()*60+d.getMinutes();
+  return mins>=18*60+30 && mins<=22*60;
+}
+
+function wasRecentlyFed(){
+  if(!petData?.last_fed) return false;
+  return (getNow() - new Date(petData.last_fed)) < 2*60*60*1000;
+}
+
+function missedFeeding(){
+  if(!petData?.last_fed) return true;
+  const now=getNow();
+  if(!isClassDay(now)) return false;
+  const windowEnd=new Date(now); windowEnd.setHours(19,30,0,0);
+  const todayFeed=new Date(now); todayFeed.setHours(19,0,0,0);
+  return now>windowEnd && new Date(petData.last_fed)<todayFeed;
+}
+
+function getPetMood(d){
+  if(isSleepingMode(d)) return 'sleeping';
+  if(!isClassTime(d)) return 'waiting';
+  if(isFeedWindow(d)) return wasRecentlyFed() ? 'happy' : 'feed-time';
+  if(missedFeeding()) return 'sad';
+  return wasRecentlyFed() ? 'happy' : 'normal';
+}
+
+function nextFeedTime(from){
+  for(let i=0;i<=8;i++){
+    const c=new Date(from);
+    c.setDate(from.getDate()+i);
+    c.setHours(19,0,0,0);
+    if(CLASS_DAYS.includes(c.getDay()) && c>from) return c;
+  }
+  return null;
+}
+
+function formatDiff(ms){
+  if(ms<=0) return '00:00:00';
+  const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sc=s%60;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sc).padStart(2,'0')}`;
+}
+
+const DAY_NAMES=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+
+// ===== AUTH =====
+function switchTab(mode){
+  authMode = mode;
+  $('tab-login').className='auth-tab'+(mode==='login'?' active':'');
+  $('tab-register').className='auth-tab'+(mode==='register'?' active':'');
+  $('field-name').style.display = mode==='register'?'block':'none';
+  $('btn-auth').textContent = mode==='login'?'Entrar':'Criar conta';
+  $('auth-msg').textContent='';
+}
+
+async function doAuth(){
+  const email=$('auth-email').value.trim();
+  const password=$('auth-password').value;
+  const msg=$('auth-msg');
+  if(!email||!password){ msg.textContent='Preencha e-mail e senha.'; msg.className='auth-msg error'; return; }
+  $('btn-auth').disabled=true;
+  msg.textContent='Aguarde...'; msg.className='auth-msg';
+
+  try {
+    let res;
+    if(authMode==='login'){
+      res = await db.auth.signInWithPassword({ email, password });
+    } else {
+      const fullname=$('auth-fullname').value.trim();
+      res = await db.auth.signUp({ email, password, options:{ data:{ full_name:fullname } } });
+    }
+    if(res.error) throw res.error;
+    if(authMode==='register'){
+      msg.textContent='✅ Conta criada! Entrando...'; msg.className='auth-msg ok';
+      // Auto login após cadastro
+      const login = await db.auth.signInWithPassword({ email, password });
+      if(login.error) throw login.error;
+    }
+    currentUser = res.data?.user || (await db.auth.getUser()).data.user;
+    await afterLogin();
+  } catch(e) {
+    const erros = {
+      'Invalid login credentials':'E-mail ou senha incorretos.',
+      'User already registered':'Este e-mail já está cadastrado. Faça login.',
+      'Password should be at least 6 characters':'A senha deve ter pelo menos 6 caracteres.',
+      'Email not confirmed':'Confirme seu e-mail antes de entrar.',
+    };
+    msg.textContent = erros[e.message] || e.message;
+    msg.className='auth-msg error';
+  }
+  $('btn-auth').disabled=false;
+}
+
+async function afterLogin(){
+  if(!currentUser) return;
+  showLoading();
+  // Buscar pet do aluno
+  const { data, error } = await db.from('pets').select('*').eq('user_id', currentUser.id).single();
+  hideLoading();
+  const email = currentUser.email;
+  $('badge-email').textContent = email;
+  $('badge-email2').textContent = email;
+
+  if(data && !error){
+    petData = data;
+    showPetScreen();
+  } else {
+    showScreen('screen-select');
+    buildSelectScreen();
+  }
+}
+
+async function doLogout(){
+  await db.auth.signOut();
+  currentUser=null; petData=null; selectedPetId=null;
+  showScreen('screen-auth');
+  $('auth-email').value=''; $('auth-password').value='';
+  $('auth-msg').textContent=''; switchTab('login');
+}
+
+// ===== SELEÇÃO =====
+function buildSelectScreen(){
+  const grid=$('pet-grid');
+  grid.innerHTML='';
+  selectedPetId=null;
+  PETS.forEach(p=>{
+    const card=document.createElement('div');
+    card.className='pet-card';
+    card.innerHTML=`<span class="ce">${p.emoji}</span><span class="cn">${p.name}</span>`;
+    card.addEventListener('click',()=>{
+      document.querySelectorAll('.pet-card').forEach(c=>c.classList.remove('selected'));
+      card.classList.add('selected');
+      selectedPetId=p.id;
+      $('name-section').style.display='block';
+      $('btn-adopt').disabled=!$('pet-name-input').value.trim();
+    });
+    grid.appendChild(card);
+  });
+  $('pet-name-input').addEventListener('input',e=>{
+    $('btn-adopt').disabled=!e.target.value.trim()||!selectedPetId;
+  });
+}
+
+async function doAdopt(){
+  const name=$('pet-name-input').value.trim();
+  if(!name||!selectedPetId||!currentUser) return;
+  $('btn-adopt').disabled=true;
+  showLoading();
+
+  // Upsert (insert ou update se já tiver)
+  const { data, error } = await db.from('pets').upsert({
+    user_id: currentUser.id,
+    pet_id: selectedPetId,
+    pet_name: name,
+    last_fed: null,
+  }, { onConflict:'user_id' }).select().single();
+
+  hideLoading();
+  if(error){ showToast('Erro ao salvar: '+error.message); $('btn-adopt').disabled=false; return; }
+  petData=data;
+  showPetScreen();
+}
+
+async function doChangePet(){
+  if(!confirm(`Quer adotar um novo pet? ${petData?.pet_name || 'Seu pet'} será esquecido 😢`)) return;
+  showLoading();
+  await db.from('pets').delete().eq('user_id', currentUser.id);
+  petData=null; selectedPetId=null;
+  $('pet-name-input').value='';
+  $('name-section').style.display='none';
+  hideLoading();
+  buildSelectScreen();
+  showScreen('screen-select');
+}
+
+// ===== ALIMENTAR =====
+async function doFeed(){
+  const now=getNow();
+  const mood=getPetMood(now);
+  if(mood==='sleeping') return;
+  const ts=now.toISOString();
+  // Otimista: atualiza local primeiro
+  petData.last_fed=ts;
+  const btn=$('btn-feed');
+  btn.classList.add('just-fed');
+  setTimeout(()=>btn.classList.remove('just-fed'),600);
+  showToast(`🍖 ${petData.pet_name} foi alimentado! Que delícia! 😋`, 2500);
+  updatePetScreen();
+  // Salva no Supabase
+  await db.from('pets').update({ last_fed:ts }).eq('user_id', currentUser.id);
+}
+
+// ===== CLICK PET =====
+function onPetClick(e){
+  const mood=getPetMood(getNow());
+  const pet=getPetObj();
+  if(!pet) return;
+  if(mood==='sleeping'){ showToast(`💤 Shh... ${petData.pet_name} está dormindo!`); return; }
+  // Burst
+  const rect=$('pet-display').getBoundingClientRect();
+  const cx=e.clientX-rect.left, cy=e.clientY-rect.top;
+  for(let i=0;i<7;i++){
+    const span=document.createElement('span');
+    span.className='emoji-burst';
+    const angle=(Math.PI*2/7)*i, dist=55+Math.random()*40;
+    span.style.cssText=`left:${cx}px;top:${cy}px;--dx:${Math.cos(angle)*dist}px;--dy:${Math.sin(angle)*dist}px;`;
+    span.textContent=pet.click[Math.floor(Math.random()*pet.click.length)];
+    $('pet-display').appendChild(span);
+    setTimeout(()=>span.remove(),950);
+  }
+  $('pet-display').classList.add('clicked');
+  setTimeout(()=>$('pet-display').classList.remove('clicked'),450);
+  const msgs=['🥰 Que fofo! Eu te amo!','✨ Para de me cutucar!','💕 Hehe, faz cócegas!','😸 Você é meu humano favorito!','⭐ Sou o pet mais fofo!'];
+  showToast(msgs[Math.floor(Math.random()*msgs.length)], 2000);
+}
+
+// ===== TELA PET =====
+function showPetScreen(){
+  const pet=getPetObj();
+  if(!pet) return;
+  $('display-name').textContent=petData.pet_name;
+  $('display-species').textContent=pet.name+' '+pet.emoji;
+  showScreen('screen-pet');
+  updatePetScreen();
+}
+
+function updatePetScreen(){
+  if(!petData) return;
+  const now=getNow(), pet=getPetObj();
+  if(!pet) return;
+  const mood=getPetMood(now);
+  const display=$('pet-display');
+  const emojiEl=$('pet-emoji');
+  const statusEl=$('pet-status-text');
+
+  // Hora
+  const hh=String(now.getHours()).padStart(2,'0');
+  const mm=String(now.getMinutes()).padStart(2,'0');
+  const ss=String(now.getSeconds()).padStart(2,'0');
+  $('card-time').textContent=`${hh}:${mm}:${ss}`;
+  $('card-day').textContent=isClassDay(now)?`${DAY_NAMES[now.getDay()]} 🎓`:`${DAY_NAMES[now.getDay()]} (folga)`;
+  $('card-day').className='val'+(isClassDay(now)?' ok':'');
+
+  if(petData.last_fed){
+    const lf=new Date(petData.last_fed);
+    $('card-last-fed').textContent=`${String(lf.getHours()).padStart(2,'0')}:${String(lf.getMinutes()).padStart(2,'0')} ${DAY_NAMES[lf.getDay()]}`;
+    $('card-last-fed').className=wasRecentlyFed()?'val ok':'val';
+  } else {
+    $('card-last-fed').textContent='Nunca';
+    $('card-last-fed').className='val bad';
+  }
+
+  // Fome
+  let hunger=0;
+  if(petData.last_fed){
+    const diff=(now-new Date(petData.last_fed))/3600000;
+    hunger=Math.max(0,Math.round(100-(diff/8)*100));
+  }
+  $('hunger-bar').style.width=hunger+'%';
+  $('hunger-pct').textContent=hunger+'%';
+  $('hunger-bar').style.background=hunger>60?'linear-gradient(90deg,#6bcb77,#ffd93d)':hunger>30?'linear-gradient(90deg,#ffd93d,#ff9f43)':'linear-gradient(90deg,#ff6b6b,#ee5a5a)';
+
+  display.classList.remove('sad','sleeping');
+
+  const btn=$('btn-feed');
+  switch(mood){
+    case 'sleeping':
+      display.classList.add('sleeping');
+      emojiEl.textContent=pet.sleep;
+      statusEl.textContent='💤 Dormindo até a próxima aula...';
+      statusEl.className='pet-status-text s-sleep';
+      btn.disabled=true; $('feed-hint').textContent='Próxima aula: terça-feira às 19h 🌙';
+      $('card-mood').textContent='😴 Dormindo'; $('card-mood').className='val sl'; break;
+    case 'sad':
+      display.classList.add('sad');
+      emojiEl.textContent=pet.sad;
+      statusEl.textContent='😢 Estou com fome e triste...';
+      statusEl.className='pet-status-text s-sad';
+      btn.disabled=false; $('feed-hint').textContent='Você perdeu o horário... mas ainda pode me alimentar!';
+      $('card-mood').textContent='💔 Triste'; $('card-mood').className='val bad'; break;
+    case 'feed-time':
+      emojiEl.textContent=pet.emoji;
+      statusEl.textContent='🍖 Hora de me alimentar! Estou com fome!';
+      statusEl.className='pet-status-text s-happy';
+      btn.disabled=false; $('feed-hint').textContent='⏰ É o horário certo! Me alimente agora!';
+      $('card-mood').textContent='😋 Com fome!'; $('card-mood').className='val'; break;
+    case 'happy':
+      emojiEl.textContent=pet.happy;
+      statusEl.textContent='😻 Que delícia! Estou satisfeito! 💕';
+      statusEl.className='pet-status-text s-happy';
+      btn.disabled=true; $('feed-hint').textContent='Já comi! Próxima refeição na próxima aula 😊';
+      $('card-mood').textContent='💖 Feliz!'; $('card-mood').className='val ok'; break;
+    case 'waiting':
+      emojiEl.textContent=pet.emoji;
+      statusEl.textContent='📚 Aguardando a próxima aula...';
+      statusEl.className='pet-status-text s-normal';
+      btn.disabled=true; $('feed-hint').textContent='Só posso ser alimentado durante as aulas às 19h 🎓';
+      $('card-mood').textContent='😌 Aguardando'; $('card-mood').className='val'; break;
+    default:
+      emojiEl.textContent=pet.emoji;
+      statusEl.textContent='😊 Estou bem! Me alimente às 19h!';
+      statusEl.className='pet-status-text s-normal';
+      btn.disabled=!isFeedWindow(now); $('feed-hint').textContent='Alimente-me às 19h nas aulas! 🎓';
+      $('card-mood').textContent='😊 Normal'; $('card-mood').className='val';
+  }
+
+  const nxt=nextFeedTime(now);
+  if(nxt){
+    $('countdown-display').textContent=formatDiff(nxt-now);
+    $('next-feed-box').style.display='block';
+  } else {
+    $('next-feed-box').style.display='none';
+  }
+}
+
+// ===== INIT =====
+makeStars();
+showLoading();
+
+// Timeout de segurança: se travar no loading por mais de 6s, vai pra tela de login
+const loadingTimeout = setTimeout(() => {
+  hideLoading();
+  showScreen('screen-auth');
+}, 6000);
+
+// Verificar sessão existente na inicialização
+db.auth.getSession().then(async ({ data:{ session } }) => {
+  clearTimeout(loadingTimeout);
+  if(session?.user){
+    currentUser = session.user;
+    await afterLogin();
+  } else {
+    hideLoading();
+    showScreen('screen-auth');
+  }
+}).catch(() => {
+  clearTimeout(loadingTimeout);
+  hideLoading();
+  showScreen('screen-auth');
+});
+
+// Listener para mudanças de auth (logout, expiração de sessão)
+db.auth.onAuthStateChange((event, session) => {
+  if(event === 'SIGNED_OUT'){
+    currentUser=null; petData=null;
+    showScreen('screen-auth');
+  }
+});
+
+// Enter no login
+['auth-email','auth-password','auth-fullname'].forEach(id=>{
+  const el=$(id);
+  if(el) el.addEventListener('keydown',e=>{ if(e.key==='Enter') doAuth(); });
+});
+
+setInterval(()=>{ if(petData) updatePetScreen(); }, 1000);
+</script>
+</body>
+</html>
